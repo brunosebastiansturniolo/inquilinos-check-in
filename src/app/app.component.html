@@ -1,0 +1,115 @@
+<main class="page-shell">
+  <header class="brand" aria-label="Nido Sereno">
+    <div class="brand-mark" aria-hidden="true">N</div>
+    <div>
+      <p class="brand-name">Nido Sereno</p>
+      <p class="brand-caption">Check-in de huéspedes</p>
+    </div>
+  </header>
+
+  <section class="card" aria-live="polite">
+    <ng-container [ngSwitch]="view">
+      <div *ngSwitchCase="'welcome'" class="welcome-view">
+        <div class="illustration" aria-hidden="true">⌂</div>
+        <p class="eyebrow">Bienvenido/a</p>
+        <h1>Completá tus datos de check-in</h1>
+        <p class="intro">Cargá la información de las personas que se hospedan. El propietario la recibirá para preparar el ingreso.</p>
+        <p *ngIf="errorMessage" class="error-message" role="alert">{{ errorMessage }}</p>
+        <button type="button" class="primary-button" (click)="start()">Hacer check-in</button>
+        <p class="privacy-note">Este acceso es temporal y está vinculado a la reserva que te compartieron.</p>
+      </div>
+
+      <form *ngSwitchCase="'code'" (ngSubmit)="validateCode()" class="flow-view">
+        <p class="eyebrow">Acceso privado</p>
+        <h1>Ingresá la palabra clave</h1>
+        <p class="intro">Pedile al propietario la palabra que habilita este check-in.</p>
+        <label for="access-word">Palabra clave</label>
+        <input id="access-word" name="access-word" [(ngModel)]="accessWord" [ngModelOptions]="{standalone: true}" autocomplete="off" autocapitalize="none" maxlength="40" required>
+        <p *ngIf="errorMessage" class="error-message" role="alert">{{ errorMessage }}</p>
+        <button type="submit" class="primary-button" [disabled]="isValidating || !accessWord.trim()">
+          <span *ngIf="isValidating" class="spinner" aria-hidden="true"></span>
+          {{ isValidating ? 'Verificando…' : 'Continuar' }}
+        </button>
+        <button type="button" class="text-button" (click)="view = 'welcome'; errorMessage = ''">Volver</button>
+      </form>
+
+      <form *ngSwitchCase="'form'" [formGroup]="guestForm" (ngSubmit)="submitGuests()" class="flow-view">
+        <div class="form-heading">
+          <div>
+            <p class="eyebrow">Datos de huéspedes</p>
+            <h1>¿Quiénes se hospedan?</h1>
+          </div>
+          <span *ngIf="secondsRemaining !== null" class="timer" [class.timer-warning]="secondsRemaining < 60" aria-label="Tiempo restante">
+            {{ formattedTimeRemaining }}
+          </span>
+          <span *ngIf="secondsRemaining === null" class="timer timer-open">Acceso abierto</span>
+        </div>
+        <p class="intro">Completá los datos de cada persona. Si cargás a un menor, podés hacerlo desde este mismo teléfono.</p>
+
+        <div formArrayName="tenants" class="tenant-list">
+          <fieldset *ngFor="let tenant of tenants.controls; let i = index" [formGroupName]="i" class="tenant-card">
+            <div class="tenant-card-heading">
+              <legend>Huésped {{ i + 1 }}</legend>
+              <button *ngIf="tenants.length > 1" type="button" class="remove-button" (click)="removeTenant(i)" [attr.aria-label]="'Quitar huésped ' + (i + 1)">Quitar</button>
+            </div>
+            <div class="field-grid">
+              <div class="field">
+                <label [for]="'document-' + i">Documento</label>
+                <input [id]="'document-' + i" formControlName="documentNumber" autocomplete="off" maxlength="20" required>
+                <small *ngIf="tenant.get('documentNumber')?.touched && tenant.get('documentNumber')?.invalid" class="field-error">Ingresá un documento de entre 6 y 20 caracteres.</small>
+              </div>
+              <div class="field">
+                <label [for]="'first-name-' + i">Nombre</label>
+                <input [id]="'first-name-' + i" formControlName="firstName" autocomplete="given-name" maxlength="50" required>
+                <small *ngIf="tenant.get('firstName')?.touched && tenant.get('firstName')?.invalid" class="field-error">El nombre es obligatorio (máximo 50 caracteres).</small>
+              </div>
+              <div class="field">
+                <label [for]="'last-name-' + i">Apellido</label>
+                <input [id]="'last-name-' + i" formControlName="lastName" autocomplete="family-name" maxlength="50" required>
+                <small *ngIf="tenant.get('lastName')?.touched && tenant.get('lastName')?.invalid" class="field-error">El apellido es obligatorio (máximo 50 caracteres).</small>
+              </div>
+              <div class="field">
+                <label [for]="'phone-' + i">Teléfono</label>
+                <input [id]="'phone-' + i" type="tel" formControlName="phoneNumber" autocomplete="tel" maxlength="30" required>
+                <small *ngIf="tenant.get('phoneNumber')?.touched && tenant.get('phoneNumber')?.invalid" class="field-error">El teléfono es obligatorio.</small>
+              </div>
+              <div class="field">
+                <label [for]="'email-' + i">Email <span>(opcional)</span></label>
+                <input [id]="'email-' + i" type="email" formControlName="email" autocomplete="email" maxlength="100">
+                <small *ngIf="tenant.get('email')?.touched && tenant.get('email')?.invalid" class="field-error">Revisá el formato del email.</small>
+              </div>
+              <div class="field">
+                <label [for]="'birth-date-' + i">Fecha de nacimiento <span>(opcional)</span></label>
+                <input [id]="'birth-date-' + i" type="date" formControlName="dateOfBirth" autocomplete="bday">
+              </div>
+            </div>
+          </fieldset>
+        </div>
+
+        <button type="button" class="add-button" (click)="addTenant()" [disabled]="tenants.length >= 20">＋ Cargar otro huésped</button>
+        <p *ngIf="errorMessage" class="error-message" role="alert">{{ errorMessage }}</p>
+        <button type="submit" class="primary-button" [disabled]="isSubmitting">
+          <span *ngIf="isSubmitting" class="spinner" aria-hidden="true"></span>
+          {{ isSubmitting ? 'Enviando datos…' : 'Enviar datos de ' + tenants.length + (tenants.length === 1 ? ' huésped' : ' huéspedes') }}
+        </button>
+        <p class="privacy-note">Los datos quedan en este teléfono hasta que los envíes. El propietario recibirá cada persona como un registro separado.</p>
+      </form>
+
+      <div *ngSwitchCase="'sent'" class="welcome-view">
+        <div class="success-mark" aria-hidden="true">✓</div>
+        <p class="eyebrow">Datos recibidos</p>
+        <h1>¡Listo!</h1>
+        <p class="intro">El propietario ya recibió tus datos para preparar el check-in. Podés cerrar esta página.</p>
+      </div>
+
+      <div *ngSwitchCase="'expired'" class="welcome-view">
+        <div class="expired-mark" aria-hidden="true">⌛</div>
+        <p class="eyebrow">Acceso finalizado</p>
+        <h1>El tiempo de acceso terminó</h1>
+        <p class="intro">Pedile al propietario que vuelva a habilitar el acceso para poder enviar los datos.</p>
+      </div>
+    </ng-container>
+  </section>
+
+  <footer>Una forma simple y segura de preparar tu llegada.</footer>
+</main>

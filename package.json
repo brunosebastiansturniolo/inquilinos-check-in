@@ -1,0 +1,26 @@
+{
+  "name": "inquilinos-check-in",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "start": "ng serve --host 0.0.0.0 --port 4300",
+    "build": "ng build"
+  },
+  "dependencies": {
+    "@angular/common": "^20.3.35",
+    "@angular/compiler": "^20.3.35",
+    "@angular/core": "^20.3.35",
+    "@angular/forms": "^20.3.35",
+    "@angular/platform-browser": "^20.3.35",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0",
+    "zone.js": "~0.15.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^20.3.2",
+    "@angular/cli": "^20.3.2",
+    "@angular/compiler-cli": "^20.3.35",
+    "angular-cli-ghpages": "^3.1.2",
+    "typescript": "~5.9.2"
+  }
+}
