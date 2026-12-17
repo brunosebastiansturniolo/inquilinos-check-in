@@ -18,6 +18,7 @@ export class AppComponent implements OnInit, OnDestroy {
   private countdownTimer: number | null = null;
 
   accessId = '';
+  departmentToken = '';
   accessWord = '';
   expiresAt: number | null = null;
   secondsRemaining: number | null = null;
@@ -33,6 +34,8 @@ export class AppComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     const url = new URL(window.location.href);
     this.accessId = url.searchParams.get('access') || '';
+    this.departmentToken = url.searchParams.get('department') || '';
+    if (this.accessId || this.departmentToken) this.view = 'code';
   }
 
   ngOnDestroy(): void {
@@ -52,8 +55,8 @@ export class AppComponent implements OnInit, OnDestroy {
 
   start(): void {
     this.errorMessage = '';
-    if (!this.accessId) {
-      this.errorMessage = 'El enlace de acceso no es válido. Pedile al propietario que te comparta el enlace nuevamente.';
+    if (!this.accessId && !this.departmentToken) {
+      this.errorMessage = 'El enlace o QR no es válido. Pedile al propietario que te comparta el acceso nuevamente.';
       return;
     }
     this.view = 'code';
@@ -65,7 +68,7 @@ export class AppComponent implements OnInit, OnDestroy {
 
     this.errorMessage = '';
     this.isValidating = true;
-    this.checkInService.validateCode({ accessId: this.accessId, word }).subscribe({
+    this.checkInService.validateCode(this.getCodeRequest(word)).subscribe({
       next: response => {
         this.isValidating = false;
         this.expiresAt = response.expiresAt ? new Date(response.expiresAt).getTime() : null;
@@ -74,7 +77,7 @@ export class AppComponent implements OnInit, OnDestroy {
       },
       error: error => {
         this.isValidating = false;
-        this.errorMessage = this.getPublicError(error, 'La palabra no es correcta o el acceso ya venció. Revisala e intentá nuevamente.');
+        this.errorMessage = this.getPublicError(error, 'La palabra no es correcta o el acceso no está disponible. Revisá la palabra e intentá nuevamente.');
       }
     });
   }
@@ -113,8 +116,7 @@ export class AppComponent implements OnInit, OnDestroy {
     this.errorMessage = '';
     this.isSubmitting = true;
     this.checkInService.submitGuests({
-      accessId: this.accessId,
-      word: this.accessWord.trim().toLocaleLowerCase('es'),
+      ...this.getCodeRequest(this.accessWord.trim().toLocaleLowerCase('es')),
       tenants
     }).subscribe({
       next: () => {
@@ -143,6 +145,12 @@ export class AppComponent implements OnInit, OnDestroy {
       phoneNumber: ['', [Validators.required, Validators.maxLength(30)]],
       dateOfBirth: ['']
     });
+  }
+
+  private getCodeRequest(word: string) {
+    return this.departmentToken
+      ? { departmentToken: this.departmentToken, word }
+      : { accessId: this.accessId, word };
   }
 
   private startCountdown(): void {
@@ -185,7 +193,7 @@ export class AppComponent implements OnInit, OnDestroy {
       return 'No se pudo conectar con Nido Sereno. Revisá tu conexión e intentá nuevamente.';
     }
     if (error instanceof HttpErrorResponse && error.status === 429) {
-      return 'Se alcanzó el límite de intentos para este acceso. Pedile al propietario que genere una nueva palabra.';
+      return 'La palabra no es correcta o el acceso no está disponible. Revisá la palabra e intentá nuevamente.';
     }
     return fallback;
   }

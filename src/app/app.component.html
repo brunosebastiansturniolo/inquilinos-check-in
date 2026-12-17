@@ -16,7 +16,7 @@
         <p class="intro">Cargá la información de las personas que se hospedan. El propietario la recibirá para preparar el ingreso.</p>
         <p *ngIf="errorMessage" class="error-message" role="alert">{{ errorMessage }}</p>
         <button type="button" class="primary-button" (click)="start()">Hacer check-in</button>
-        <p class="privacy-note">Este acceso es temporal y está vinculado a la reserva que te compartieron.</p>
+        <p class="privacy-note">Este acceso solo funciona mientras el propietario mantenga habilitada la carga de datos para el departamento.</p>
       </div>
 
       <form *ngSwitchCase="'code'" (ngSubmit)="validateCode()" class="flow-view">

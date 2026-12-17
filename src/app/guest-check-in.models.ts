@@ -8,7 +8,8 @@ export interface GuestTenantRequest {
 }
 
 export interface GuestCheckInCodeRequest {
-  accessId: string;
+  accessId?: string;
+  departmentToken?: string;
   word: string;
 }
 
